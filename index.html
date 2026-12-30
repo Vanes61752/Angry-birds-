@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Angry Birds: Новогодняя пародия</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a1128;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    overflow: hidden; user-select: none; height: 100vh;
+  }
+  #menuScreen {
+    display: flex; flex-direction: column; align-items: center;
+    height: 100vh; padding: 30px 20px;
+    background: linear-gradient(180deg, #0a1128 0%, #1c2541 50%, #3a506b 100%);
+    color: #fff; overflow-y: auto;
+  }
+  #menuScreen > h1 { margin-top: auto; }
+  #menuScreen > #levels { margin-bottom: auto; }
+  #menuScreen h1 {
+    font-size: 44px; margin-bottom: 6px;
+    text-shadow: 0 0 30px #FFD700, 3px 3px 6px #000;
+    text-align: center;
+  }
+  #menuScreen .subtitle {
+    font-size: 18px; margin-bottom: 25px;
+    color: #FFD700; text-shadow: 1px 1px 3px #000;
+  }
+  #levels {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 12px; max-width: 920px; width: 100%;
+  }
+  .level-btn {
+    background: linear-gradient(135deg, #DC143C 0%, #8B0000 100%);
+    border: 3px solid #FFD700; border-radius: 12px;
+    padding: 10px 6px; color: #fff; cursor: pointer;
+    transition: all 0.2s; text-align: center; font-family: inherit;
+  }
+  .level-btn:hover:not(.locked) {
+    transform: translateY(-3px) scale(1.04);
+    box-shadow: 0 8px 22px rgba(255,215,0,0.5);
+  }
+  .level-btn.locked {
+    background: linear-gradient(135deg, #3a3a3a 0%, #1a1a1a 100%);
+    border-color: #555; cursor: not-allowed; opacity: 0.55;
+  }
+  .level-btn.current {
+    border-color: #fff;
+    box-shadow: 0 0 18px rgba(255,255,255,0.8);
+  }
+  .level-num { font-size: 22px; font-weight: bold; }
+  .level-name { font-size: 10px; margin-top: 3px; opacity: 0.9; }
+  .level-stars { margin-top: 4px; font-size: 12px; letter-spacing: 1px; }
+  .level-badge {
+    font-size: 8px; color: #FFD700; margin-top: 3px;
+    font-weight: bold; text-shadow: 0 0 4px #000;
+  }
+  .level-badge.boss { color: #FF4500; }
+  .level-badge.flying { color: #00BFFF; }
+
+  #gameScreen {
+    display: none; height: 100vh;
+    align-items: center; justify-content: center;
+    flex-direction: column; background: #0a1128;
+  }
+  #gameScreen.active { display: flex; }
+
+  #hud {
+    display: flex; justify-content: space-between; align-items: center;
+    width: 1000px; max-width: 100vw; padding: 8px 14px;
+    background: rgba(0,0,0,0.6); color: #fff; font-weight: bold;
+    font-size: 16px; gap: 8px; flex-wrap: wrap;
+    border-bottom: 2px solid rgba(255,215,0,0.3);
+  }
+  #hud .hud-group {
+    display: flex; gap: 6px; align-items: center; flex-wrap: wrap;
+  }
+  #hud button {
+    padding: 6px 12px; font-size: 14px; font-weight: bold;
+    background: #DC143C; color: #fff; border: 2px solid #fff;
+    border-radius: 6px; cursor: pointer; font-family: inherit;
+    transition: background 0.2s;
+  }
+  #hud button:hover:not(:disabled) { background: #FF4500; }
+  #hud button:disabled {
+    opacity: 0.3; cursor: not-allowed;
+    background: #555; border-color: #777;
+  }
+  #hud #levelPickerBtn { background: #4169E1; }
+  #hud #levelPickerBtn:hover { background: #6495ED; }
+  #hud .nav-btn { padding: 6px 10px; min-width: 38px; font-size: 15px; }
+  #hud #bossBadge {
+    display: none;
+    color: #FFD700; font-size: 14px;
+    text-shadow: 0 0 8px #FF4500, 0 0 15px #FFD700;
+    animation: bossPulse 1.2s ease-in-out infinite;
+  }
+  @keyframes bossPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.1); }
+  }
+
+  canvas {
+    display: block; max-width: 100vw;
+    max-height: calc(100vh - 60px); width: auto; height: auto;
+    cursor: crosshair;
+  }
+
+  #overlay {
+    position: fixed; inset: 0; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.78); color: #fff; z-index: 100;
+    flex-direction: column; text-align: center; padding: 20px;
+  }
+  #overlay.active { display: flex; }
+  #overlay h2 {
+    font-size: 54px; margin-bottom: 18px;
+    text-shadow: 0 0 30px #FFD700, 4px 4px 8px #000;
+  }
+  #overlay .stars {
+    font-size: 58px; margin-bottom: 18px; letter-spacing: 12px;
+  }
+  #overlay .info {
+    font-size: 19px; margin-bottom: 22px; line-height: 1.5;
+  }
+  #overlay button {
+    padding: 12px 24px; font-size: 16px; font-weight: bold;
+    background: #DC143C; color: #fff; border: 3px solid #FFD700;
+    border-radius: 10px; cursor: pointer; margin: 5px;
+    font-family: inherit; transition: background 0.2s;
+  }
+  #overlay button:hover { background: #FF4500; }
+
+  .modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.88);
+    display: none; align-items: center; justify-content: center;
+    z-index: 200; padding: 20px; backdrop-filter: blur(4px);
+  }
+  .modal.active { display: flex; }
+  .modal-content {
+    background: linear-gradient(180deg, #1c2541 0%, #0a1128 100%);
+    border: 3px solid #FFD700; border-radius: 16px;
+    padding: 24px; max-width: 920px; width: 100%;
+    max-height: 92vh; overflow-y: auto; color: #fff;
+    box-shadow: 0 0 50px rgba(255,215,0,0.5);
+    animation: popIn 0.25s ease-out;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.85); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-content h2 {
+    text-align: center; margin-bottom: 8px; font-size: 30px;
+    text-shadow: 0 0 15px #FFD700;
+  }
+  .modal-sub {
+    text-align: center; margin-bottom: 18px;
+    font-size: 14px; color: #FFD700;
+  }
+  #levelPickerGrid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 12px; margin-bottom: 20px;
+  }
+  .close-btn {
+    display: block; margin: 0 auto; padding: 10px 28px;
+    font-size: 16px; font-weight: bold;
+    background: #DC143C; color: #fff; border: 2px solid #FFD700;
+    border-radius: 8px; cursor: pointer; font-family: inherit;
+  }
+  .close-btn:hover { background: #FF4500; }
+
+  #birdSelectorGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px; margin-bottom: 16px;
+  }
+  .bird-card {
+    background: rgba(255,255,255,0.08);
+    border: 3px solid rgba(255,215,0,0.3);
+    border-radius: 12px; padding: 10px 6px;
+    cursor: pointer; text-align: center; color: #fff;
+    transition: all 0.2s; position: relative; font-family: inherit;
+  }
+  .bird-card:hover {
+    border-color: #FFD700; transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(255,215,0,0.4);
+  }
+  .bird-card.selected {
+    border-color: #FFD700; background: rgba(255,215,0,0.15);
+    box-shadow: 0 0 20px rgba(255,215,0,0.6);
+  }
+  .bird-card canvas { display: block; margin: 0 auto 6px; cursor: pointer; }
+  .bird-name { font-size: 14px; font-weight: bold; margin-bottom: 4px; }
+  .bird-ability { font-size: 11px; opacity: 0.85; }
+  .bird-order {
+    position: absolute; top: -6px; right: -6px;
+    background: #FFD700; color: #000; font-weight: bold; font-size: 14px;
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  }
+  #birdSelectorInfo {
+    text-align: center; font-size: 16px; margin-bottom: 12px;
+    color: #FFD700; font-weight: bold;
+  }
+  .modal-actions {
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+  }
+  .start-btn {
+    padding: 12px 30px; font-size: 18px; font-weight: bold;
+    background: #228B22; color: #fff; border: 3px solid #FFD700;
+    border-radius: 10px; cursor: pointer; font-family: inherit;
+    transition: background 0.2s;
+  }
+  .start-btn:hover:not(:disabled) {
+    background: #2E7D32; transform: scale(1.05);
+  }
+  .start-btn:disabled {
+    background: #555; border-color: #888;
+    cursor: not-allowed; opacity: 0.5;
+  }
+
+  @media (max-width: 700px) {
+    #levels, #levelPickerGrid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    #menuScreen h1 { font-size: 28px; }
+    #hud { font-size: 12px; padding: 6px 8px; }
+    #hud button { padding: 5px 8px; font-size: 12px; }
+    #overlay h2 { font-size: 34px; }
+    #overlay .stars { font-size: 42px; }
+    .modal-content h2 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="menuScreen">
+  <h1>🎄 Angry Birds 🎄</h1>
+  <div class="subtitle">Новогодняя пародия · 24 уровня</div>
+  <div id="levels"></div>
+</div>
+
+<div id="gameScreen">
+  <div id="hud">
+    <div class="hud-group">
+      <button id="backBtn">← Меню</button>
+      <button id="levelPickerBtn" title="Выбрать уровень">📋 Уровни</button>
+    </div>
+    <div class="hud-group">
+      <button id="prevBtn" class="nav-btn" title="Предыдущий">◀</button>
+      <span>Ур. <span id="levelNum">1</span>/<span id="totalLevels">24</span></span>
+      <span id="levelName"></span>
+      <button id="nextBtn" class="nav-btn" title="Следующий">▶</button>
+    </div>
+    <div class="hud-group">
+      <span id="bossBadge">👑 БОСС</span>
+      <span>⭐ <span id="score">0</span></span>
+      <span>🐦 <span id="birds">3</span></span>
+      <button id="restartBtn" title="Заново">🔄</button>
+    </div>
+  </div>
+  <canvas id="game" width="1000" height="600"></canvas>
+</div>
+
+<div id="overlay">
+  <h2 id="overlayTitle"></h2>
+  <div class="stars" id="overlayStars"></div>
+  <div class="info" id="overlayInfo"></div>
+  <div>
+    <button id="overlayRetry">🔄 Ещё раз</button>
+    <button id="overlayNext" style="display:none">▶ Далее</button>
+    <button id="overlayLevels">📋 Уровни</button>
+    <button id="overlayBack">🏠 Меню</button>
+  </div>
+</div>
+
+<div id="levelPicker" class="modal">
+  <div class="modal-content">
+    <h2>📋 Выбор уровня</h2>
+    <div class="modal-sub" id="levelPickerSub">Нажми на уровень, чтобы играть</div>
+    <div id="levelPickerGrid"></div>
+    <button class="close-btn" id="levelPickerClose">Закрыть</button>
+  </div>
+</div>
+
+<div id="birdSelector" class="modal">
+  <div class="modal-content">
+    <h2>🐦 Выбери птиц на бой!</h2>
+    <div class="modal-sub">Уровень 1 · Первый снег</div>
+    <div id="birdSelectorGrid"></div>
+    <div id="birdSelectorInfo">Выбрано: 0/3</div>
+    <div class="modal-actions">
+      <button class="start-btn" id="birdSelectorStart">▶ Начать!</button>
+      <button class="close-btn" id="birdSelectorCancel">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ========== КОНСТАНТЫ ==========
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = 1000, H = 600;
+const GROUND = H - 80;
+const GRAVITY = 0.55;
+const FRICTION = 0.998;
+const ANCHOR = { x: 150, y: GROUND - 130 };
+const POWER = 0.17;
+const MAX_DRAG = 130;
+
+// ========== ТИПЫ ПТИЦ ==========
+const BIRD_TYPES = {
+  red:     { name:'Ред',      r:18, mass:1.0, power:1.00, color:'#DC143C', light:'#FF6B6B', dark:'#8B0000', hat:'santa',  ability:null     },
+  yellow:  { name:'Чак',      r:16, mass:0.8, power:1.25, color:'#FFD700', light:'#FFF176', dark:'#FFA000', hat:'elf',    ability:'speed'  },
+  blue:    { name:'Блю',      r:14, mass:0.7, power:0.95, color:'#4169E1', light:'#6495ED', dark:'#00008B', hat:'winter', ability:'split'  },
+  black:   { name:'Бомб',     r:20, mass:1.5, power:1.05, color:'#2C2C2C', light:'#555555', dark:'#000000', hat:'santa',  ability:'explode'},
+  white:   { name:'Матильда', r:18, mass:1.1, power:1.00, color:'#F0F8FF', light:'#FFFFFF', dark:'#B0C4DE', hat:'winter', ability:'egg'    },
+  terence: { name:'Теренс',   r:25, mass:2.2, power:1.02, color:'#8B0000', light:'#C62828', dark:'#4A0000', hat:'santa',  ability:null     }
+};
+const ALL_BIRD_TYPES = ['red', 'yellow', 'blue', 'black', 'white', 'terence'];
+
+// ========== ТИПЫ СВИНЕЙ ==========
+const PIG_TYPES = {
+  small:  { r:16, hp:1, score:100,  king:false },
+  medium: { r:22, hp:2, score:200,  king:false },
+  large:  { r:32, hp:5, score:1500, king:true  },
+  helmet: { r:22, hp:3, score:350,  king:false }
+};
+
+// ========== МАТЕРИАЛЫ БЛОКОВ ==========
+const BLOCK_MATERIALS = {
+  ice:     { hp:1, color:'#B0E0E6', dark:'#5F9EA0', score:50  },
+  wood:    { hp:2, color:'#A0522D', dark:'#5D4037', score:75  },
+  stone:   { hp:3, color:'#A9A9A9', dark:'#555555', score:100 },
+  present: { hp:1, color:'#DC143C', dark:'#8B0000', score:60  }
+};
+
+// ========== УРОВНИ (24) ==========
+const LEVELS = [
+  // ===== Первая половина (1-12) =====
+  { name:'Первый снег', birds:['red','red','red'],
+    pigs:[{x:720,y:GROUND-16,type:'small'}], blocks:[] },
+
+  { name:'Снежная крепость', birds:['red','red','red','yellow'],
+    pigs:[{x:700,y:GROUND-16,type:'small'},{x:830,y:GROUND-16,type:'small'}],
+    blocks:[{x:765,y:GROUND-30,w:30,h:60,type:'ice'}] },
+
+  { name:'Ледяной дворец', birds:['red','yellow','red','yellow'],
+    pigs:[{x:700,y:GROUND-16,type:'small'},{x:800,y:GROUND-70,type:'small'},{x:900,y:GROUND-16,type:'small'}],
+    blocks:[
+      {x:750,y:GROUND-30,w:40,h:60,type:'ice'},
+      {x:850,y:GROUND-30,w:40,h:60,type:'ice'},
+      {x:800,y:GROUND-70,w:160,h:20,type:'ice'}
+    ] },
+
+  { name:'Подарки под ёлкой', birds:['red','red','yellow','blue'],
+    pigs:[{x:700,y:GROUND-22,type:'medium'},{x:850,y:GROUND-16,type:'small'}],
+    blocks:[
+      {x:750,y:GROUND-15,w:50,h:30,type:'present'},
+      {x:800,y:GROUND-15,w:50,h:30,type:'present'},
+      {x:775,y:GROUND-45,w:50,h:30,type:'present'},
+      {x:850,y:GROUND-45,w:40,h:60,type:'ice'}
+    ] },
+
+  { name:'Ледяные врата', birds:['red','yellow','red','blue'],
+    pigs:[{x:750,y:GROUND-22,type:'medium'},{x:850,y:GROUND-22,type:'medium'}],
+    blocks:[
+      {x:700,y:GROUND-30,w:40,h:60,type:'stone'},
+      {x:900,y:GROUND-30,w:40,h:60,type:'stone'},
+      {x:800,y:GROUND-70,w:240,h:20,type:'wood'},
+      {x:800,y:GROUND-100,w:60,h:40,type:'ice'}
+    ] },
+
+  { name:'Три богатыря', birds:['red','red','yellow','yellow','blue'],
+    pigs:[
+      {x:700,y:GROUND-22,type:'medium'},
+      {x:800,y:GROUND-22,type:'medium'},
+      {x:900,y:GROUND-22,type:'medium'}
+    ],
+    blocks:[
+      {x:750,y:GROUND-30,w:40,h:60,type:'wood'},
+      {x:850,y:GROUND-30,w:40,h:60,type:'wood'}
+    ] },
+
+  { name:'Бум-бабах', birds:['red','black','red','yellow','blue'],
+    pigs:[
+      {x:700,y:GROUND-16,type:'small'},
+      {x:800,y:GROUND-16,type:'small'},
+      {x:900,y:GROUND-16,type:'small'}
+    ],
+    blocks:[
+      {x:750,y:GROUND-30,w:40,h:60,type:'stone'},
+      {x:850,y:GROUND-30,w:40,h:60,type:'stone'},
+      {x:800,y:GROUND-70,w:200,h:20,type:'wood'},
+      {x:800,y:GROUND-90,w:60,h:40,type:'ice'}
+    ] },
+
+  { name:'Защитник в каске', birds:['red','yellow','red','blue','black'],
+    pigs:[{x:800,y:GROUND-22,type:'helmet'}],
+    blocks:[
+      {x:700,y:GROUND-30,w:40,h:60,type:'stone'},
+      {x:900,y:GROUND-30,w:40,h:60,type:'stone'},
+      {x:800,y:GROUND-70,w:240,h:20,type:'stone'},
+      {x:800,y:GROUND-100,w:40,h:40,type:'ice'}
+    ] },
+
+  { name:'Ледяная башня', birds:['red','yellow','blue','red','yellow'],
+    pigs:[
+      {x:800,y:GROUND-16,type:'small'},
+      {x:800,y:GROUND-80,type:'medium'}
+    ],
+    blocks:[
+      {x:750,y:GROUND-30,w:30,h:60,type:'ice'},
+      {x:850,y:GROUND-30,w:30,h:60,type:'ice'},
+      {x:800,y:GROUND-70,w:120,h:20,type:'ice'},
+      {x:760,y:GROUND-95,w:20,h:50,type:'ice'},
+      {x:840,y:GROUND-95,w:20,h:50,type:'ice'},
+      {x:800,y:GROUND-120,w:100,h:20,type:'ice'}
+    ] },
+
+  { name:'Праздничный парад', birds:['red','yellow','black','blue','red'],
+    pigs:[
+      {x:700,y:GROUND-16,type:'small'},
+      {x:800,y:GROUND-16,type:'small'},
+      {x:900,y:GROUND-16,type:'small'},
+      {x:800,y:GROUND-80,type:'medium'}
+    ],
+    blocks:[
+      {x:750,y:GROUND-15,w:50,h:30,type:'present'},
+      {x:850,y:GROUND-15,w:50,h:30,type:'present'},
+      {x:800,y:GROUND-45,w:120,h:20,type:'wood'},
+      {x:760,y:GROUND-60,w:20,h:50,type:'wood'},
+      {x:840,y:GROUND-60,w:20,h:50,type:'wood'}
+    ] },
+
+  { name:'Три поросёнка', birds:['red','yellow','blue','red','black'],
+    pigs:[
+      {x:700,y:GROUND-22,type:'medium'},
+      {x:800,y:GROUND-22,type:'medium'},
+      {x:900,y:GROUND-22,type:'medium'}
+    ],
+    blocks:[
+      {x:700,y:GROUND-60,w:60,h:20,type:'wood'},
+      {x:800,y:GROUND-60,w:60,h:20,type:'wood'},
+      {x:900,y:GROUND-60,w:60,h:20,type:'wood'},
+      {x:750,y:GROUND-90,w:40,h:40,type:'ice'},
+      {x:850,y:GROUND-90,w:40,h:40,type:'ice'},
+      {x:700,y:GROUND-110,w:60,h:20,type:'stone'},
+      {x:900,y:GROUND-110,w:60,h:20,type:'stone'}
+    ] },
+
+  { name:'Снежная твердыня', birds:['red','yellow','black','blue','white','red'],
+    pigs:[
+      {x:700,y:GROUND-22,type:'medium'},
+      {x:800,y:GROUND-22,type:'helmet'},
+      {x:900,y:GROUND-22,type:'medium'},
+      {x:800,y:GROUND-100,type:'helmet'}
+    ],
+    blocks:[
+      {x:750,y:GROUND-30,w:40,h:60,type:'stone'},
+      {x:850,y:GROUND-30,w:40,h:60,type:'stone'},
+      {x:800,y:GROUND-70,w:160,h:20,type:'stone'},
+      {x:760,y:GROUND-95,w:20,h:50,type:'ice'},
+      {x:840,y:GROUND-95,w:20,h:50,type:'ice'},
+      {x:800,y:GROUND-120,w:120,h:20,type:'ice'},
+      {x:800,y:GROUND-140,w:60,h:20,type:'wood'}
+    ] },
+
+  // ===== Вторая половина (13-24) с летающими преградами =====
+  { name:'Парящие льдины', birds:['red','yellow','blue','red'],
+    pigs:[{x:750,y:GROUND-22,type:'medium'},{x:850,y:GROUND-22,type:'medium'}],
+    blocks:[{x:800,y:GROUND-30,w:40,h:60,type:'stone'}],
+    flying:[
+      {x:600,y:GROUND-150,w:70,h:30,type:'ice',pattern:'vertical',amplitude:60,speed:0.03},
+      {x:900,y:GROUND-170,w:70,h:30,type:'ice',pattern:'vertical',amplitude:50,speed:0.035}
+    ] },
+
+  { name:'Воздушный патруль', birds:['red','yellow','blue','terence'],
+    pigs:[
+      {x:700,y:GROUND-16,type:'small'},
+      {x:800,y:GROUND-16,type:'small'},
+      {x:900,y:GROUND-16,type:'small'}
+    ],
+    blocks:[],
+    flying:[
+      {x:550,y:GROUND-140,w:60,h:28,type:'ice',pattern:'vertical',amplitude:55,speed:0.04},
+      {x:700,y:GROUND-180,w:60,h:28,type:'ice',pattern:'vertical',amplitude:60,speed:0.035},
+      {x:850,y:GROUND-140,w:60,h:28,type:'ice',pattern:'vertical',amplitude:55,speed:0.045}
+    ] },
+
+  { name:'Парящие подарки', birds:['red','terence','yellow','blue','red'],
+    pigs:[{x:700,y:GROUND-22,type:'medium'},{x:850,y:GROUND-22,type:'medium'}],
+    blocks:[
+      {x:750,y:GROUND-15,w:50,h:30,type:'present'},
+      {x:800,y:GROUND-45,w:100,h:20,type:'wood'}
+    ],
+    flying:[
+      {x:650,y:GROUND-160,w:50,h:30,type:'present',pattern:'horizontal',amplitude:100,speed:0.025},
+      {x:900,y:GROUND-180,w:50,h:30,type:'present',pattern:'vertical',amplitude:50,speed:0.035}
+    ] },
+
+  { name:'Двойная угроза', birds:['red','yellow','terence','blue'],
+    pigs:[
+      {x:700,y:GROUND-22,type:'medium'},
+      {x:850,y:GROUND-22,type:'medium'},
+      {x:780,y:GROUND-80,type:'helmet'}
+    ],
+    blocks:[
+      {x:780,y:GROUND-60,w:180,h:20,type:'stone'},
+      {x:700,y:GROUND-55,w:20,h:50,type:'ice'},
+      {x:860,y:GROUND-55,w:20,h:50,type:'ice'}
+    ],
+    flying:[
+      {x:550,y:GROUND-150,w:65,h:30,type:'ice',pattern:'vertical',amplitude:50,speed:0.045},
+      {x:950,y:GROUND-170,w:65,h:30,type:'ice',pattern:'vertical',amplitude:55,speed:0.04}
+    ] },
+
+  { name:'Высотный рубеж', birds:['yellow','terence','red','blue','black'],
+    pigs:[
+      {x:750,y:GROUND-80,type:'medium'},
+      {x:850,y:GROUND-80,type:'medium'},
+      {x:800,y:GROUND-140,type:'helmet'}
+    ],
+    blocks:[
+      {x:750,y:GROUND-40,w:40,h:60,type:'stone'},
+      {x:850,y:GROUND-40,w:40,h:60,type:'stone'},
+      {x:800,y:GROUND-70,w:180,h:20,type:'wood'},
+      {x:800,y:GROUND-100,w:60,h:20,type:'stone'},
+      {x:800,y:GROUND-120,w:40,h:20,type:'ice'}
+    ],
+    flying:[
+      {x:600,y:GROUND-200,w:70,h:35,type:'stone',pattern:'vertical',amplitude:60,speed:0.035},
+      {x:950,y:GROUND-220,w:70,h:35,type:'stone',pattern:'vertical',amplitude:55,speed:0.03}
+    ] },
+
+  { name:'Кристальный шторм', birds:['red','terence','yellow','blue','black'],
+    pigs:[
+      {x:700,y:GROUND-22,type:'medium'},
+      {x:800,y:GROUND-22,type:'medium'},
+      {x:900,y:GROUND-22,type:'medium'}
+    ],
+    blocks:[],
+    flying:[
+      {x:450,y:GROUND-130,w:60,h:28,type:'ice',pattern:'vertical',amplitude:55,speed:0.05},
+      {x:600,y:GROUND-160,w:60,h:28,type:'ice',pattern:'vertical',amplitude:65,speed:0.04},
+      {x:750,y:GROUND-140,w:60,h:28,type:'ice',pattern:'vertical',amplitude:55,speed:0.045},
+      {x:900,y:GROUND-170,w:60,h:28,type:'ice',pattern:'vertical',amplitude:60,speed:0.035}
+    ] },
+
+  { name:'Ледяной вихрь', birds:['terence','yellow','blue','red','black'],
+    pigs:[
+      {x:750,y:GROUND-22,type:'medium'},
+      {x:850,y:GROUND-22,type:'medium'},
+      {x:800,y:GROUND-90,type:'helmet'}
+    ],
+    blocks:[
+      {x:800,y:GROUND-60,w:180,h:20,type:'ice'},
+      {x:750,y:GROUND-80,w:20,h:50,type:'ice'},
+      {x:850,y:GROUND-80,w:20,h:50,type:'ice'}
+    ],
+    flying:[
+      {x:550,y:GROUND-180,w:70,h:35,type:'ice',pattern:'vertical',amplitude:70,speed:0.05},
+      {x:700,y:GROUND-200,w:70,h:35,type:'ice',pattern:'vertical',amplitude:80,speed:0.04},
+      {x:950,y:GROUND-200,w:70,h:35,type:'ice',pattern:'vertical',amplitude:70,speed:0.045}
+    ] },
+
+  { name:'Небесная крепость', birds:['red','yellow','terence','blue','black','white'],
+    pigs:[
+      {x:700,y:GROUND-22,type:'medium'},
+      {x:800,y:GROUND-22,type:'medium'},
+      {x:900,y:GROUND-22,type:'medium'},
+      {x:800,y:GROUND-100,type:'helmet'}
+    ],
+    blocks:[
+      {x:700,y:GROUND-50,w:40,h:60,type:'stone'},
+      {x:900,y:GROUND-50,w:40,h:60,type:'stone'},
+      {x:800,y:GROUND-80,w:240,h:20,type:'stone'},
+      {x:800,y:GROUND-110,w:60,h:20,type:'ice'},
+      {x:800,y:GROUND-130,w:60,h:20,type:'ice'}
+    ],
+    flying:[
+      {x:500,y:GROUND-220,w:80,h:40,type:'stone',pattern:'vertical',amplitude:70,speed:0.035},
+      {x:1050,y:GROUND-220,w:80,h:40,type:'stone',pattern:'vertical',amplitude:70,speed:0.04}
+    ] },
+
+  { name:'Парящие врата', birds:['terence','red','yellow','blue','black'],
+    pigs:[
+      {x:700,y:GROUND-22,type:'medium'},
+      {x:900,y:GROUND-22,type:'medium'},
+      {x:800,y:GROUND-90,type:'helmet'}
+    ],
+    blocks:[
+      {x:800,y:GROUND-40,w:40,h:80,type:'stone'},
+      {x:800,y:GROUND-100,w:160,h:20,type:'stone'}
+    ],
+    flying:[
+      {x:750,y:GROUND-200,w:70,h:35,type:'ice',pattern:'horizontal',amplitude:80,speed:0.03},
+      {x:850,y:GROUND-200,w:70,h:35,type:'ice',pattern:'horizontal',amplitude:80,speed:0.03}
+    ] },
+
+  { name:'Воздушная башня', birds:['red','terence','yellow','blue','white','black'],
+    pigs:[
+      {x:800,y:GROUND-22,type:'medium'},
+      {x:800,y:GROUND-80,type:'medium'},
+      {x:800,y:GROUND-140,type:'helmet'}
+    ],
+    blocks:[
+      {x:750,y:GROUND-50,w:30,h:80,type:'ice'},
+      {x:850,y:GROUND-50,w:30,h:80,type:'ice'},
+      {x:800,y:GROUND-90,w:120,h:20,type:'stone'},
+      {x:770,y:GROUND-115,w:20,h:50,type:'ice'},
+      {x:830,y:GROUND-115,w:20,h:50,type:'ice'},
+      {x:800,y:GROUND-140,w:100,h:20,type:'wood'}
+    ],
+    flying:[
+      {x:600,y:GROUND-150,w:60,h:30,type:'ice',pattern:'vertical',amplitude:60,speed:0.05},
+      {x:1000,y:GROUND-150,w:60,h:30,type:'ice',pattern:'vertical',amplitude:60,speed:0.05}
+    ] },
+
+  { name:'Финальная оборона', birds:['yellow','terence','red','black','white','blue'],
+    pigs:[
+      {x:700,y:GROUND-22,type:'medium'},
+      {x:800,y:GROUND-22,type:'medium'},
+      {x:900,y:GROUND-22,type:'medium'},
+      {x:750,y:GROUND-90,type:'helmet'},
+      {x:850,y:GROUND-90,type:'helmet'}
+    ],
+    blocks:[
+      {x:750,y:GROUND-50,w:40,h:60,type:'stone'},
+      {x:850,y:GROUND-50,w:40,h:60,type:'stone'},
+      {x:800,y:GROUND-80,w:200,h:20,type:'stone'},
+      {x:740,y:GROUND-110,w:20,h:60,type:'ice'},
+      {x:860,y:GROUND-110,w:20,h:60,type:'ice'},
+      {x:800,y:GROUND-140,w:140,h:20,type:'wood'}
+    ],
+    flying:[
+      {x:500,y:GROUND-200,w:70,h:35,type:'stone',pattern:'vertical',amplitude:70,speed:0.04},
+      {x:650,y:GROUND-180,w:60,h:30,type:'ice',pattern:'vertical',amplitude:60,speed:0.05},
+      {x:1000,y:GROUND-200,w:70,h:35,type:'stone',pattern:'vertical',amplitude:70,speed:0.045}
+    ] },
+
+  { name:'Владыка зимы', birds:['red','yellow','black','blue','white','terence','red'],
+    pigs:[
+      {x:700,y:GROUND-22,type:'medium'},
+      {x:800,y:GROUND-32,type:'large'},
+      {x:900,y:GROUND-22,type:'medium'},
+      {x:750,y:GROUND-102,type:'helmet'},
+      {x:850,y:GROUND-102,type:'helmet'}
+    ],
+    blocks:[
+      {x:700,y:GROUND-30,w:40,h:60,type:'stone'},
+      {x:900,y:GROUND-30,w:40,h:60,type:'stone'},
+      {x:800,y:GROUND-70,w:240,h:20,type:'stone'},
+      {x:740,y:GROUND-95,w:20,h:50,type:'ice'},
+      {x:860,y:GROUND-95,w:20,h:50,type:'ice'},
+      {x:800,y:GROUND-120,w:140,h:20,type:'ice'},
+      {x:800,y:GROUND-140,w:70,h:20,type:'wood'}
+    ],
+    flying:[
+      {x:520,y:GROUND-200,w:70,h:35,type:'ice',pattern:'vertical',amplitude:70,speed:0.04},
+      {x:650,y:GROUND-160,w:60,h:30,type:'stone',pattern:'vertical',amplitude:50,speed:0.05},
+      {x:950,y:GROUND-190,w:60,h:30,type:'ice',pattern:'vertical',amplitude:60,speed:0.045}
+    ] }
+];
+
+// ========== СОСТОЯНИЕ ==========
+let levelStars = JSON.parse(localStorage.getItem('xmasBirdsStars') || '{}');
+let gameState = 'menu';
+let currentLevel = 0;
+let score = 0;
+let totalBirds = 0;
+let currentBird = null;
+let flyingBirds = [];
+let pigs = [];
+let blocks = [];
+let flyingObstacles = [];
+let particles = [];
+let snowflakes = [];
+let stars = [];
+let dragging = false;
+let time = 0;
+let levelBirdsQueue = [];
+let pendingSelectedBirds = null;
+let selectedBirds = [];
+let shake = 0;
+let flashAlpha = 0;
+
+// ========== УТИЛИТЫ ==========
+const dist = (x1,y1,x2,y2) => Math.hypot(x2-x1, y2-y1);
+
+function circleRectCollision(cx, cy, cr, rx, ry, rw, rh) {
+  const closestX = Math.max(rx, Math.min(cx, rx + rw));
+  const closestY = Math.max(ry, Math.min(cy, ry + rh));
+  const dx = cx - closestX, dy = cy - closestY;
+  return (dx*dx + dy*dy) < cr*cr;
+}
+function spawnParticles(x, y, color, count=18, speed=6) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const s = Math.random() * speed + 1.5;
+    particles.push({
+      x, y, vx: Math.cos(angle)*s, vy: Math.sin(angle)*s - 2,
+      life: 35 + Math.random()*25, maxLife: 60,
+      color, size: 2 + Math.random()*4, gravity: 0.25
+    });
+  }
+}
+function addShake(amount) { shake = Math.min(20, shake + amount); }
+function addFlash(amount) { flashAlpha = Math.min(1, flashAlpha + amount); }
+
+// ========== СЕРДЦЕ ==========
+function drawHeart(cx, cy, size, filled) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const fill = filled ? '#DC143C' : 'rgba(60,60,60,0.65)';
+  const stroke = filled ? '#8B0000' : '#222';
+  if (filled) { ctx.shadowColor = '#FF6B6B'; ctx.shadowBlur = 8; }
+  ctx.beginPath();
+  ctx.moveTo(0, size*0.9);
+  ctx.bezierCurveTo(-size*1.3, -size*0.2, -size*0.5, -size*1.0, 0, -size*0.25);
+  ctx.bezierCurveTo(size*0.5, -size*1.0, size*1.3, -size*0.2, 0, size*0.9);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  if (filled) {
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath();
+    ctx.ellipse(-size*0.35, -size*0.35, size*0.2, size*0.12, -0.5, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ========== ПТИЧКА ==========
+class Bird {
+  constructor(x, y, type) {
+    const t = BIRD_TYPES[type];
+    this.type = type;
+    this.x = x; this.y = y;
+    this.vx = 0; this.vy = 0;
+    this.r = t.r; this.mass = t.mass; this.power = t.power;
+    this.ability = t.ability; this.abilityUsed = false;
+    this.state = 'idle'; this.trail = [];
+    this.restTimer = 0; this.flyTime = 0;
+    this.exploding = false;
+    this.bobPhase = Math.random() * Math.PI * 2;
+    this.blinkTimer = Math.random() * 200 + 100;
+    this.blinking = false;
+  }
+  launch(vx, vy) {
+    this.vx = vx * this.power; this.vy = vy * this.power;
+    this.state = 'flying';
+  }
+  activateAbility() {
+    if (this.abilityUsed || this.state !== 'flying' || !this.ability) return;
+    this.abilityUsed = true;
+    switch(this.ability) {
+      case 'speed':
+        this.vx *= 1.6; this.vy *= 1.6;
+        spawnParticles(this.x, this.y, '#FFD700', 14, 5);
+        addShake(3);
+        break;
+      case 'split':
+        for (let i = 0; i < 2; i++) {
+          const ang = (i === 0 ? -0.35 : 0.35);
+          const nb = new Bird(this.x, this.y, 'blue');
+          const cos = Math.cos(ang), sin = Math.sin(ang);
+          nb.vx = this.vx*cos - this.vy*sin;
+          nb.vy = this.vx*sin + this.vy*cos;
+          nb.state = 'flying'; nb.abilityUsed = true;
+          flyingBirds.push(nb);
+        }
+        spawnParticles(this.x, this.y, '#4169E1', 12, 4);
+        break;
+      case 'explode': this.exploding = true; break;
+      case 'egg':
+        spawnParticles(this.x, this.y + this.r, '#FFFAF0', 10, 4);
+        flyingBirds.push(new Egg(this.x, this.y + this.r + 5));
+        break;
+    }
+  }
+  update() {
+    this.bobPhase += 0.08;
+    this.blinkTimer--;
+    if (this.blinkTimer <= 0) {
+      this.blinking = !this.blinking;
+      this.blinkTimer = this.blinking ? 8 : (Math.random() * 250 + 150);
+    }
+    if (this.state !== 'flying') return;
+    this.flyTime++;
+    if (this.exploding && this.flyTime > 0) { this.explode(); return; }
+    this.vy += GRAVITY;
+    this.x += this.vx; this.y += this.vy;
+    this.vx *= FRICTION;
+    if (this.y + this.r > GROUND) {
+      this.y = GROUND - this.r;
+      this.vy *= -0.35; this.vx *= 0.7;
+      if (Math.abs(this.vy) < 1.2) this.vy = 0;
+    }
+    if (this.x - this.r < 0) { this.x = this.r; this.vx *= -0.5; }
+    if (this.x + this.r > W) { this.x = W - this.r; this.vx *= -0.5; }
+    if (this.y - this.r < 0) { this.y = this.r; this.vy *= -0.5; }
+    if (Math.abs(this.vx) < 0.4 && Math.abs(this.vy) < 0.4 && this.y + this.r >= GROUND - 1) {
+      this.restTimer++;
+      if (this.restTimer > 45) this.state = 'resting';
+    } else { this.restTimer = 0; }
+    if (this.flyTime > 500) this.state = 'resting';
+    this.trail.push({x:this.x, y:this.y});
+    if (this.trail.length > 25) this.trail.shift();
+  }
+  explode() {
+    this.state = 'dead';
+    spawnParticles(this.x, this.y, '#FF4500', 35, 9);
+    spawnParticles(this.x, this.y, '#FFD700', 25, 7);
+    spawnParticles(this.x, this.y, '#2C2C2C', 18, 6);
+    addShake(14); addFlash(0.4);
+    const R = 130;
+    for (let p of pigs) {
+      if (!p.alive) continue;
+      if (dist(this.x, this.y, p.x, p.y) < R + p.r) {
+        p.damage(10);
+        if (!p.alive) { score += p.score; spawnParticles(p.x, p.y, '#6BC96B', 24, 7); }
+      }
+    }
+    for (let b of blocks) {
+      if (!b.alive) continue;
+      const cx = Math.max(b.x-b.w/2, Math.min(this.x, b.x+b.w/2));
+      const cy = Math.max(b.y-b.h/2, Math.min(this.y, b.y+b.h/2));
+      if (dist(this.x, this.y, cx, cy) < R) {
+        b.damage(10);
+        if (!b.alive) { score += b.score; spawnParticles(b.x, b.y, b.color, 14, 5); }
+      }
+    }
+    for (let f of flyingObstacles) {
+      if (!f.alive) continue;
+      const cx = Math.max(f.x-f.w/2, Math.min(this.x, f.x+f.w/2));
+      const cy = Math.max(f.y-f.h/2, Math.min(this.y, f.y+f.h/2));
+      if (dist(this.x, this.y, cx, cy) < R) {
+        f.damage(10);
+        if (!f.alive) { score += f.score; spawnParticles(f.x, f.y, f.color, 16, 5); }
+      }
+    }
+    updateHUD();
+  }
+  get speed() { return Math.hypot(this.vx, this.vy); }
+  draw() {
+    const t = BIRD_TYPES[this.type];
+    if (this.state === 'flying' && this.trail.length > 1) {
+      for (let i = 0; i < this.trail.length; i++) {
+        const tr = this.trail[i];
+        const a = (i / this.trail.length) * 0.4;
+        ctx.fillStyle = `rgba(255,255,255,${a})`;
+        ctx.beginPath();
+        ctx.arc(tr.x, tr.y, 2.5 + (i/this.trail.length)*1.5, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+    ctx.save();
+    const bob = this.state === 'idle' ? Math.sin(this.bobPhase) * 2.5 : 0;
+    ctx.translate(this.x, this.y + bob);
+    if (this.state === 'idle') {
+      ctx.fillStyle = 'rgba(0,0,0,0.15)';
+      ctx.beginPath();
+      ctx.ellipse(0, this.r + 5, this.r*0.8, this.r*0.15, 0, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.shadowColor = t.color;
+    ctx.shadowBlur = this.state === 'flying' ? 12 : 6;
+    const grad = ctx.createRadialGradient(-this.r*0.35, -this.r*0.35, 2, 0, 0, this.r);
+    grad.addColorStop(0, t.light);
+    grad.addColorStop(0.55, t.color);
+    grad.addColorStop(1, t.dark);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, this.r, 0, Math.PI*2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,215,0,0.7)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, this.r*0.15, this.r*0.95, this.r*0.35, 0, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.beginPath();
+    ctx.ellipse(-this.r*0.35, -this.r*0.35, this.r*0.28, this.r*0.18, -Math.PI/4, 0, Math.PI*2);
+    ctx.fill();
+    this.drawHat(t.hat);
+    const eyeY = -this.r*0.1;
+    if (this.blinking) {
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-this.r*0.5, eyeY); ctx.lineTo(-this.r*0.15, eyeY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(this.r*0.15, eyeY); ctx.lineTo(this.r*0.5, eyeY); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(-this.r*0.35, eyeY, this.r*0.28, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(this.r*0.35, eyeY, this.r*0.28, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#000';
+      ctx.beginPath(); ctx.arc(-this.r*0.3, eyeY + 1, this.r*0.14, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(this.r*0.4, eyeY + 1, this.r*0.14, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath(); ctx.arc(-this.r*0.33, eyeY - 1, this.r*0.05, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(this.r*0.37, eyeY - 1, this.r*0.05, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = Math.max(2, this.r * 0.12);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-this.r*0.62, eyeY - this.r*0.28);
+    ctx.lineTo(-this.r*0.15, eyeY - this.r*0.12);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(this.r*0.62, eyeY - this.r*0.28);
